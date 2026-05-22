@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TIBUS - Kru Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap");
+      body {
+        font-family: "Poppins", sans-serif;
+        background: #f8fafc;
+        overflow: hidden;
+      }
+      .frame {
+        max-width: 420px;
+        margin: 0 auto;
+        background: white;
+        height: 100vh;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 0 50px rgba(0, 0, 0, 0.1);
+      }
+      .page {
+        display: none;
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px;
+        padding-bottom: 100px;
+        animation: slideUp 0.3s;
+      }
+      .page.active {
+        display: block;
+      }
+      @keyframes slideUp {
+        from {
+          transform: translateY(10px);
+          opacity: 0;
+        }
+        to {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+
+      /* Scanner UI Custom */
+      #reader {
+        border-radius: 2rem;
+        overflow: hidden;
+        border: none !important;
+      }
+      #reader__dashboard_section_csr button {
+        background: #1e3a8a !important;
+        color: white !important;
+        padding: 12px 24px !important;
+        border-radius: 12px !important;
+        font-weight: bold;
+        border: none;
+        margin: 10px 0;
+      }
+
+      /* Scan Animation Line */
+      .scan-box-wrapper {
+        position: relative;
+        border-radius: 2.5rem;
+        overflow: hidden;
+        background: #000;
+      }
+      .scan-line {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 3px;
+        background: #f97316;
+        box-shadow: 0 0 15px #f97316;
+        animation: scanning 2s infinite linear;
+        z-index: 10;
+        pointer-events: none;
+        display: none;
+      }
+      @keyframes scanning {
+        0% {
+          top: 0%;
+        }
+        50% {
+          top: 100%;
+        }
+        100% {
+          top: 0%;
+        }
+      }
+
+      /* Custom Scrollbar for list */
+      .page::-webkit-scrollbar {
+        width: 0px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame">
+      <header
+        class="p-6 bg-white flex justify-between items-center z-10 border-b"
+      >
+        <div>
+          <h2
+            class="text-xl font-black text-blue-900 tracking-tighter uppercase leading-none"
+          >
+            Kru Portal
+          </h2>
+          <p
+            id="kru-id-text"
+            class="text-[9px] font-bold text-slate-400 tracking-widest uppercase mt-1"
+          >
+            ID KRU: -
+          </p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div
+            class="bg-emerald-100 text-emerald-600 px-3 py-1 rounded-full text-[10px] font-black animate-pulse uppercase"
+          >
+            Online
+          </div>
+          <button
+            onclick="logoutKru()"
+            class="w-10 h-10 bg-red-50 text-red-500 rounded-full flex items-center justify-center hover:bg-red-500 hover:text-white transition-all"
+          >
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+      </header>
+
+      <div id="p-tugas" class="page active">
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-1 h-6 bg-blue-600 rounded-full"></div>
+          <h3 class="font-black text-slate-800 uppercase tracking-tight">
+            Jadwal Tugas Hari Ini
+          </h3>
+        </div>
+        <div id="t-list" class="space-y-4"></div>
+      </div>
+
+      <div id="p-scan" class="page">
+        <h2 class="text-xl font-black text-center mb-6 text-blue-900 uppercase">
+          Validasi Tiket
+        </h2>
+        <div class="scan-box-wrapper border-4 border-white shadow-2xl">
+          <div id="line-animation" class="scan-line"></div>
+          <div id="reader"></div>
+        </div>
+        <div
+          class="mt-8 bg-blue-50 p-5 rounded-[2rem] border border-blue-100 flex items-center gap-4"
+        >
+          <div
+            class="w-10 h-10 bg-blue-600 text-white rounded-full flex items-center justify-center shrink-0"
+          >
+            <i class="fa-solid fa-camera-retro"></i>
+          </div>
+          <p class="text-[11px] text-blue-700 font-bold leading-relaxed">
+            Arahkan kamera ke QR Code penumpang untuk check-in otomatis ke dalam
+            manifest.
+          </p>
+        </div>
+      </div>
+
+      <div id="p-manifest" class="page">
+        <div class="flex items-center justify-between mb-6">
+          <div>
+            <h2
+              class="text-2xl font-black text-blue-900 uppercase tracking-tighter"
+            >
+              Manifest
+            </h2>
+            <p
+              class="text-[10px] font-bold text-slate-400 uppercase tracking-widest"
+            >
+              Penumpang Boarding
+            </p>
+          </div>
+          <div
+            id="manifest-stats"
+            class="bg-blue-900 text-white px-4 py-2 rounded-2xl text-center"
+          >
+            <p class="text-[8px] font-bold opacity-60 uppercase">Total</p>
+            <p id="boarded-count" class="font-black text-lg leading-none">0</p>
+          </div>
+        </div>
+
+        <div id="m-list" class="space-y-3"></div>
+      </div>
+
+      <nav
+        class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[420px] h-20 bg-white border-t flex items-center justify-around z-[100] rounded-t-[2.5rem] shadow-2xl"
+      >
+        <button
+          onclick="switchKru('p-tugas')"
+          class="nav-btn text-blue-900 flex flex-col items-center gap-1 transition-all"
+        >
+          <i class="fa-solid fa-clipboard-list text-xl"></i>
+          <span class="text-[9px] font-bold uppercase tracking-tighter"
+            >Tugas</span
+          >
+        </button>
+
+        <button
+          onclick="toggleScanner()"
+          id="main-scan-btn"
+          class="bg-blue-900 text-white w-14 h-14 -mt-12 rounded-full shadow-2xl border-4 border-white flex items-center justify-center active:scale-95 transition-all"
+        >
+          <i class="fa-solid fa-qrcode text-xl"></i>
+        </button>
+
+        <button
+          onclick="switchKru('p-manifest')"
+          class="nav-btn text-slate-300 flex flex-col items-center gap-1 transition-all"
+        >
+          <i class="fa-solid fa-users-viewfinder text-xl"></i>
+          <span class="text-[9px] font-bold uppercase tracking-tighter"
+            >Manifest</span
+          >
+        </button>
+      </nav>
+    </div>
+
+    <script>
+      let html5QrScanner = null;
+
+      function switchKru(id) {
+        stopScanner();
+        document
+          .querySelectorAll(".page")
+          .forEach((p) => p.classList.remove("active"));
+        document.getElementById(id).classList.add("active");
+
+        const btns = document.querySelectorAll(".nav-btn");
+        if (id === "p-tugas") {
+          btns[0].classList.replace("text-slate-300", "text-blue-900");
+          btns[1].classList.replace("text-blue-900", "text-slate-300");
+        } else if (id === "p-manifest") {
+          btns[1].classList.replace("text-slate-300", "text-blue-900");
+          btns[0].classList.replace("text-blue-900", "text-slate-300");
+          renderManifest();
+        }
+      }
+
+      function toggleScanner() {
+        const scanPage = document.getElementById("p-scan");
+        if (scanPage.classList.contains("active")) {
+          switchKru("p-tugas");
+        } else {
+          startScanner();
+        }
+      }
+
+      function startScanner() {
+        switchKru("p-scan");
+        document.getElementById("line-animation").style.display = "block";
+        if (!html5QrScanner) {
+          html5QrScanner = new Html5QrcodeScanner("reader", {
+            fps: 15,
+            qrbox: { width: 250, height: 250 },
+            aspectRatio: 1.0,
+          });
+          html5QrScanner.render(onScanSuccess);
+        }
+      }
+
+      function stopScanner() {
+        const line = document.getElementById("line-animation");
+        if (line) line.style.display = "none";
+        if (html5QrScanner) {
+          html5QrScanner
+            .clear()
+            .then(() => {
+              html5QrScanner = null;
+            })
+            .catch((err) => console.error("Gagal stop kamera", err));
+        }
+      }
+
+      function onScanSuccess(decodedText) {
+        let globalTkts =
+          JSON.parse(localStorage.getItem("global_tickets")) || [];
+        const t = globalTkts.find((x) => x.id === decodedText);
+
+        if (t && t.status === "aktif") {
+          t.status = "boarding";
+          localStorage.setItem("global_tickets", JSON.stringify(globalTkts));
+          alert(
+            "✓ TIKET VALID!\n------------------\nPO: " +
+              t.po +
+              "\nKursi: " +
+              t.kursi,
+          );
+          switchKru("p-manifest");
+        } else {
+          alert("⚠ TIKET TIDAK VALID ATAU SUDAH BOARDING!");
+        }
+      }
+
+      function renderManifest() {
+        const tkts = JSON.parse(localStorage.getItem("global_tickets")) || [];
+        const b = tkts.filter((t) => t.status === "boarding");
+        document.getElementById("boarded-count").innerText = b.length;
+        const container = document.getElementById("m-list");
+
+        container.innerHTML = b.length
+          ? b
+              .map(
+                (x) => `
+                <div class="bg-white p-4 rounded-3xl border border-slate-100 shadow-sm flex items-center gap-4 border-l-8 border-emerald-500">
+                    <div class="w-12 h-12 bg-blue-50 text-blue-900 rounded-2xl flex items-center justify-center font-black shadow-inner">${x.kursi}</div>
+                    <div class="flex-1">
+                        <h6 class="font-black text-slate-800 text-sm uppercase leading-tight">${x.po}</h6>
+                        <p class="text-[9px] text-slate-400 font-bold uppercase tracking-widest">${x.id}</p>
+                    </div>
+                    <div class="flex flex-col items-end">
+                        <span class="bg-emerald-100 text-emerald-700 font-black text-[8px] px-2 py-1 rounded-lg uppercase tracking-tighter italic">Boarded</span>
+                        <p class="text-[8px] text-slate-300 font-bold mt-1 uppercase">${x.jam}</p>
+                    </div>
+                </div>`,
+              )
+              .join("")
+          : `<div class="text-center py-20 opacity-20 font-bold italic">Belum ada penumpang boarding</div>`;
+      }
+
+      function logoutKru() {
+        if (confirm("Apakah Anda ingin keluar dari sistem kru?")) {
+          localStorage.removeItem("currentSopirId");
+          window.location.href = "login.html";
+        }
+      }
+
+      window.onload = function () {
+        const sid = localStorage.getItem("currentSopirId");
+        if (sid)
+          document.getElementById("kru-id-text").innerText = "ID KRU: " + sid;
+
+        const jds = JSON.parse(localStorage.getItem("t_jd")) || [];
+        const match = jds.filter((j) => j.id_sopir === sid);
+
+        const listContainer = document.getElementById("t-list");
+        listContainer.innerHTML = match.length
+          ? match
+              .map(
+                (m) => `
+                <div class="bg-white p-6 rounded-[2.5rem] shadow-xl border-l-[12px] border-blue-900 relative overflow-hidden group">
+                    <div class="relative z-10">
+                        <div class="flex justify-between items-start mb-2">
+                            <h3 class="text-5xl font-black text-blue-900 tracking-tighter">${m.jam}</h3>
+                            <span class="bg-blue-50 text-blue-700 text-[9px] font-bold px-3 py-1 rounded-full uppercase border border-blue-100">Jadwal Tugas</span>
+                        </div>
+                        <h4 class="font-black text-slate-800 text-sm uppercase tracking-tight mb-4">${m.po} | ${m.armada}</h4>
+                        <div class="bg-slate-50 p-4 rounded-2xl flex items-center justify-between border border-slate-100">
+                             <div class="text-center">
+                                <p class="text-[8px] font-bold text-slate-400 uppercase">Asal</p>
+                                <p class="text-[10px] font-black text-blue-900 uppercase">Bondowoso</p>
+                             </div>
+                             <i class="fa-solid fa-arrow-right text-slate-300 text-xs"></i>
+                             <div class="text-center">
+                                <p class="text-[8px] font-bold text-slate-400 uppercase">Tujuan</p>
+                                <p class="text-[10px] font-black text-blue-900 uppercase">${m.tujuan}</p>
+                             </div>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-bus-simple absolute -right-6 -bottom-6 text-8xl text-slate-50/50"></i>
+                </div>`,
+              )
+              .join("")
+          : `<div class="text-center py-20 opacity-30 font-bold">Jadwal tidak ditemukan</div>`;
+      };
+    </script>
+  </body>
+</html>

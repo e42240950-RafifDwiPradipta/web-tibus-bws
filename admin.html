@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <title>TIBUS - Admin Master</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap");
+      body {
+        font-family: "Poppins", sans-serif;
+        background: #f8fafc;
+      }
+      .active-link {
+        background: #f97316 !important;
+        color: white !important;
+      }
+      #map {
+        height: 450px;
+        width: 100%;
+        border-radius: 2rem;
+        z-index: 1;
+        border: 4px solid #fff;
+      }
+      .bus-label {
+        background: white;
+        border: 2px solid #1e3a8a;
+        border-radius: 8px;
+        padding: 2px 8px;
+        font-size: 10px;
+        font-weight: 800;
+        color: #1e3a8a;
+        white-space: nowrap;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="main-app" class="flex h-screen overflow-hidden">
+      <aside
+        class="w-72 bg-[#1e3a8a] text-white flex flex-col shadow-2xl shrink-0"
+      >
+        <div
+          class="p-8 font-black text-xl border-b border-blue-800 tracking-widest text-center"
+        >
+          TIBUS ADMIN
+        </div>
+        <nav class="p-4 flex-1 space-y-1 overflow-y-auto">
+          <button
+            onclick="showSec('dashboard', this)"
+            class="menu-btn w-full flex items-center gap-3 px-5 py-4 rounded-2xl active-link text-sm font-bold transition"
+          >
+            <i class="fa-solid fa-house"></i> Dashboard
+          </button>
+          <button
+            onclick="showSec('po', this)"
+            class="menu-btn w-full flex items-center gap-3 px-5 py-4 rounded-2xl hover:bg-blue-800 text-left text-sm font-bold transition"
+          >
+            <i class="fa-solid fa-building"></i> Data PO Bus
+          </button>
+          <button
+            onclick="showSec('sopir', this)"
+            class="menu-btn w-full flex items-center gap-3 px-5 py-4 rounded-2xl hover:bg-blue-800 text-left text-sm font-bold transition"
+          >
+            <i class="fa-solid fa-users"></i> Data Sopir
+          </button>
+          <button
+            onclick="showSec('user-data', this)"
+            class="menu-btn w-full flex items-center gap-3 px-5 py-4 rounded-2xl hover:bg-blue-800 text-left text-sm font-bold transition"
+          >
+            <i class="fa-solid fa-user-group text-emerald-400"></i> Data
+            Penumpang
+          </button>
+          <button
+            onclick="showSec('armada', this)"
+            class="menu-btn w-full flex items-center gap-3 px-5 py-4 rounded-2xl hover:bg-blue-800 text-left text-sm font-bold transition"
+          >
+            <i class="fa-solid fa-bus-simple"></i> Armada Bus
+          </button>
+          <button
+            onclick="showSec('jadwal', this)"
+            class="menu-btn w-full flex items-center gap-3 px-5 py-4 rounded-2xl hover:bg-blue-800 text-left text-sm font-bold border border-blue-700 transition"
+          >
+            <i class="fa-solid fa-calendar-check text-orange-400"></i> Kelola
+            Jadwal
+          </button>
+          <button
+            onclick="showSec('manifest', this)"
+            class="menu-btn w-full flex items-center gap-3 px-5 py-4 rounded-2xl hover:bg-blue-800 text-left text-sm font-bold border border-blue-700 transition"
+          >
+            <i class="fa-solid fa-list-ol text-orange-400"></i> Manifest Bus
+          </button>
+          <button
+            onclick="showSec('map', this)"
+            class="menu-btn w-full flex items-center gap-3 px-5 py-4 rounded-2xl hover:bg-blue-800 text-left text-sm font-bold border border-blue-700 transition"
+          >
+            <i class="fa-solid fa-location-dot text-orange-400"></i> Live
+            Tracking
+          </button>
+        </nav>
+        <div class="p-6">
+          <a
+            href="login.html"
+            class="block w-full bg-red-500 py-3 rounded-xl font-bold text-center text-sm text-white"
+            >LOGOUT</a
+          >
+        </div>
+      </aside>
+
+      <main class="flex-1 overflow-y-auto p-10 space-y-8">
+        <header class="flex justify-between items-center mb-8">
+          <h2
+            id="judul-halaman"
+            class="text-2xl font-black text-slate-800 uppercase"
+          >
+            Dashboard
+          </h2>
+          <div
+            class="text-sm font-bold text-blue-900 bg-white px-4 py-2 rounded-xl shadow-sm border"
+            id="clock"
+          >
+            00:00 WIB
+          </div>
+        </header>
+
+        <div id="sec-dashboard" class="sec">
+          <div class="grid grid-cols-3 gap-6 text-white font-bold text-center">
+            <div class="bg-blue-600 p-8 rounded-[2rem] shadow-xl">
+              PO BUS: <br /><span id="s-po" class="text-4xl">0</span>
+            </div>
+            <div class="bg-orange-500 p-8 rounded-[2rem] shadow-xl">
+              JADWAL: <br /><span id="s-jd" class="text-4xl">0</span>
+            </div>
+            <div class="bg-emerald-500 p-8 rounded-[2rem] shadow-xl">
+              PENUMPANG: <br /><span id="s-us" class="text-4xl">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="sec-po" class="sec hidden bg-white p-8 rounded-3xl border">
+          <div class="flex justify-between mb-4">
+            <h3 class="font-bold">DATABASE PO BUS</h3>
+            <button
+              onclick="add('po')"
+              class="bg-blue-900 text-white px-4 py-2 rounded-xl text-xs"
+            >
+              + Tambah
+            </button>
+          </div>
+          <table class="w-full text-left" id="t-po">
+            <tbody class="divide-y"></tbody>
+          </table>
+        </div>
+
+        <div id="sec-sopir" class="sec hidden bg-white p-8 rounded-3xl border">
+          <div class="flex justify-between mb-4">
+            <h3 class="font-bold">DATA SOPIR</h3>
+            <button
+              onclick="add('sopir')"
+              class="bg-blue-900 text-white px-4 py-2 rounded-xl text-xs"
+            >
+              + Tambah
+            </button>
+          </div>
+          <div id="l-sopir" class="grid grid-cols-2 gap-4"></div>
+        </div>
+
+        <div
+          id="sec-user-data"
+          class="sec hidden bg-white p-8 rounded-3xl border shadow-sm"
+        >
+          <h3 class="font-bold mb-4 uppercase">Data Penumpang Terdaftar</h3>
+          <table class="w-full text-left border-collapse">
+            <thead
+              class="bg-slate-50 text-[10px] uppercase font-bold text-slate-400"
+            >
+              <tr>
+                <th class="p-4">Nama</th>
+                <th class="p-4">Email</th>
+                <th class="p-4 text-center">Opsi</th>
+              </tr>
+            </thead>
+            <tbody id="t-user" class="divide-y"></tbody>
+          </table>
+        </div>
+
+        <div id="sec-armada" class="sec hidden bg-white p-8 rounded-3xl border">
+          <div class="flex justify-between mb-4">
+            <h3 class="font-bold">DATABASE ARMADA</h3>
+            <button
+              onclick="add('armada')"
+              class="bg-blue-900 text-white px-4 py-2 rounded-xl text-xs"
+            >
+              + Input Unit
+            </button>
+          </div>
+          <div id="l-armada" class="grid grid-cols-2 gap-6"></div>
+        </div>
+
+        <div id="sec-jadwal" class="sec hidden bg-white p-8 rounded-3xl border">
+          <div class="flex justify-between mb-4">
+            <h3 class="font-bold uppercase">Kontrol Jadwal & Harga</h3>
+            <button
+              onclick="addJ()"
+              class="bg-blue-900 text-white px-6 py-2 rounded-xl text-xs font-bold"
+            >
+              + Input Jadwal Baru
+            </button>
+          </div>
+          <table class="w-full text-left" id="t-jd">
+            <thead class="text-[10px] font-bold uppercase text-slate-400">
+              <tr>
+                <th class="p-4">Jam</th>
+                <th class="p-4">PO</th>
+                <th class="p-4">Kelas</th>
+                <th class="p-4">Harga</th>
+                <th class="p-4">Tujuan</th>
+                <th class="p-4 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y text-sm"></tbody>
+          </table>
+        </div>
+
+        <div
+          id="sec-manifest"
+          class="sec hidden bg-white p-8 rounded-3xl border shadow-sm"
+        >
+          <h3
+            class="font-black mb-6 uppercase text-slate-700 tracking-widest text-sm"
+          >
+            Manifest & Okupansi Bus
+          </h3>
+          <div id="manifest-container" class="grid grid-cols-2 gap-6"></div>
+        </div>
+
+        <div id="sec-map" class="sec hidden bg-white p-8 rounded-3xl border">
+          <div id="map"></div>
+          <div id="bus-legend" class="grid grid-cols-3 gap-4 mt-6"></div>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      let db = {
+        po: JSON.parse(localStorage.getItem("t_po")) || [],
+        sopir: JSON.parse(localStorage.getItem("t_sp")) || [],
+        armada: JSON.parse(localStorage.getItem("t_ar")) || [],
+        jadwal: JSON.parse(localStorage.getItem("t_jd")) || [],
+        users: JSON.parse(localStorage.getItem("t_users")) || [],
+      };
+
+      const aspalSBY = [
+        [-7.9135, 113.8217],
+        [-7.7011, 113.9068],
+        [-7.2575, 112.7521],
+      ];
+      const aspalJBR_BWS_SIT = [
+        [-8.1724, 113.7005],
+        [-8.0556, 113.7845],
+        [-7.9135, 113.8217],
+        [-7.7011, 113.9068],
+      ];
+
+      function save() {
+        localStorage.setItem("t_po", JSON.stringify(db.po));
+        localStorage.setItem("t_sp", JSON.stringify(db.sopir));
+        localStorage.setItem("t_ar", JSON.stringify(db.armada));
+        localStorage.setItem("t_jd", JSON.stringify(db.jadwal));
+        localStorage.setItem("t_users", JSON.stringify(db.users));
+        render();
+      }
+
+      window.onload = function () {
+        initMap();
+        render();
+        setInterval(() => {
+          let d = new Date();
+          document.getElementById("clock").innerText =
+            d.getHours().toString().padStart(2, "0") +
+            ":" +
+            d.getMinutes().toString().padStart(2, "0") +
+            " WIB";
+        }, 1000);
+      };
+
+      function render() {
+        db.users = JSON.parse(localStorage.getItem("t_users")) || [];
+        document.getElementById("s-po").innerText = db.po.length;
+        document.getElementById("s-jd").innerText = db.jadwal.length;
+        document.getElementById("s-us").innerText = db.users.length;
+
+        document.querySelector("#t-po tbody").innerHTML = db.po
+          .map(
+            (p) =>
+              `<tr class="border-t"><td class="p-4 font-bold text-slate-700">${p.nama}</td><td class="p-4 text-slate-500">${p.trayek}</td><td class="p-4 text-center"><button onclick="del('po',${p.id})">❌</button></td></tr>`,
+          )
+          .join("");
+        document.getElementById("l-sopir").innerHTML = db.sopir
+          .map(
+            (s) =>
+              `<div class="p-4 border rounded-2xl bg-slate-50 flex justify-between items-center font-bold text-sm"><span>${s.nama} (${s.sid})</span><button onclick="del('sopir',${s.id})">❌</button></div>`,
+          )
+          .join("");
+        document.getElementById("t-user").innerHTML = db.users
+          .map(
+            (u, i) =>
+              `<tr class="border-t"><td class="p-4 font-bold">${u.nama}</td><td class="p-4">${u.email}</td><td class="p-4 text-center"><button onclick="delUser(${i})">❌</button></td></tr>`,
+          )
+          .join("");
+        document.getElementById("l-armada").innerHTML = db.armada
+          .map(
+            (a) =>
+              `<div class="p-6 border rounded-[2rem] bg-white shadow-sm border-l-8 border-orange-500 relative"><button onclick="del('armada',${a.id})" class="absolute top-4 right-4">X</button><p class="text-[10px] font-black text-orange-500 uppercase">${a.po_name}</p><h4 class="text-2xl font-black">${a.plat}</h4><span class="text-[9px] bg-blue-100 text-blue-600 px-3 py-1 rounded-full font-bold mt-2 inline-block uppercase">${a.jenis}</span></div>`,
+          )
+          .join("");
+        document.querySelector("#t-jd tbody").innerHTML = db.jadwal
+          .map(
+            (j) =>
+              `<tr class="border-t"><td class="p-4 font-bold text-orange-500">${j.jam}</td><td class="p-4 font-bold">${j.po}</td><td class="p-4 text-xs font-bold text-blue-600 uppercase">${j.kelas || "-"}</td><td class="p-4 font-black">Rp ${Number(j.harga).toLocaleString()}</td><td class="p-4 uppercase text-xs font-bold">${j.tujuan}</td><td class="p-4 text-center"><button onclick="del('jadwal',${j.id})">❌</button></td></tr>`,
+          )
+          .join("");
+
+        // LOGIKA MANIFEST ADMIN
+        const allTickets =
+          JSON.parse(localStorage.getItem("global_tickets")) || [];
+        const container = document.getElementById("manifest-container");
+        container.innerHTML = db.jadwal
+          .map((j) => {
+            const passCount = allTickets.filter(
+              (t) => t.jadwalId == j.id,
+            ).length;
+            const persentase = Math.min((passCount / 40) * 100, 100);
+            return `
+                    <div class="p-6 border rounded-3xl bg-slate-50 space-y-4 shadow-sm">
+                        <div class="flex justify-between items-start">
+                            <div><h4 class="font-black text-blue-900">${j.po}</h4><p class="text-[10px] font-bold text-slate-400 uppercase">${j.jam} | ${j.tujuan}</p></div>
+                            <span class="bg-blue-900 text-white px-3 py-1 rounded-lg font-black text-xs">${passCount} / 40</span>
+                        </div>
+                        <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                            <div class="bg-orange-500 h-full transition-all" style="width: ${persentase}%"></div>
+                        </div>
+                        <p class="text-[9px] font-bold text-slate-400 uppercase">Kapasitas Terisi: ${persentase.toFixed(1)}%</p>
+                    </div>`;
+          })
+          .join("");
+      }
+
+      function add(tipe) {
+        const v1 = prompt("Nama/Plat:");
+        if (!v1) return;
+        if (tipe === "po")
+          db.po.push({
+            id: Date.now(),
+            nama: v1,
+            trayek: prompt("Trayek Utama:"),
+          });
+        if (tipe === "sopir")
+          db.sopir.push({
+            id: Date.now(),
+            nama: v1,
+            sid: prompt("Buat ID Sopir (Contoh: SPR01):"),
+          });
+        if (tipe === "armada") {
+          const po = prompt("Nama PO Mitra:");
+          const jn = prompt("Kelas (EKSEKUTIF/PATAS/EKONOMI):");
+          if (po && jn)
+            db.armada.push({
+              id: Date.now(),
+              po_name: po,
+              plat: v1,
+              jenis: jn.toUpperCase(),
+            });
+        }
+        save();
+      }
+
+      function addJ() {
+        const jam = prompt("Jam (HH:MM):");
+        const po = prompt("Nama PO:");
+        const pl = prompt("Plat Nomor:");
+        const tj = prompt("Tujuan (Surabaya/Situbondo):");
+        const kls = prompt("Kelas (Eksekutif/Patas/Ekonomi):");
+        const hrg = prompt("Harga (Contoh: 50000):");
+        const sid = prompt("ID Sopir:");
+        if (jam && po && pl && tj && sid) {
+          db.jadwal.push({
+            id: Date.now(),
+            jam,
+            po,
+            armada: pl,
+            tujuan: tj,
+            kelas: kls.toUpperCase(),
+            harga: hrg,
+            id_sopir: sid,
+          });
+          save();
+        }
+      }
+
+      function del(tipe, id) {
+        if (confirm("Hapus data ini?")) {
+          db[tipe] = db[tipe].filter((x) => x.id !== id);
+          save();
+        }
+      }
+      function delUser(i) {
+        if (confirm("Hapus User ini?")) {
+          db.users.splice(i, 1);
+          save();
+        }
+      }
+
+      function showSec(id, btn) {
+        document
+          .querySelectorAll(".sec")
+          .forEach((s) => s.classList.add("hidden"));
+        document.getElementById("sec-" + id).classList.remove("hidden");
+        document
+          .querySelectorAll(".menu-btn")
+          .forEach((b) => b.classList.remove("active-link"));
+        btn.classList.add("active-link");
+        document.getElementById("judul-halaman").innerText =
+          btn.innerText.trim();
+        if (id === "map") {
+          setTimeout(() => {
+            map.invalidateSize();
+            updateMap();
+          }, 300);
+        }
+      }
+
+      let map,
+        busMarkers = [];
+      function initMap() {
+        if (map) return;
+        map = L.map("map").setView([-7.9135, 113.8217], 10);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(
+          map,
+        );
+      }
+      function updateMap() {
+        busMarkers.forEach((m) => map.removeLayer(m));
+        busMarkers = [];
+        document.getElementById("bus-legend").innerHTML = "";
+        db.jadwal.forEach((j) => {
+          let rute = j.tujuan.toLowerCase().includes("situbondo")
+            ? aspalJBR_BWS_SIT
+            : aspalSBY;
+          let warna = j.tujuan.toLowerCase().includes("situbondo")
+            ? "#10b981"
+            : "#3b82f6";
+          let icon = L.divIcon({
+            html: `<div class="flex flex-col items-center"><div class="bus-label" style="border-color:${warna}">${j.po}</div><div style="background:${warna}; padding:6px; border-radius:50%; border:2px solid white; color:white;"><i class="fa-solid fa-bus text-[10px]"></i></div></div>`,
+            iconSize: [80, 40],
+          });
+          let marker = L.marker(rute[0], { icon }).addTo(map);
+          busMarkers.push(marker);
+          animate(marker, [...rute, ...[...rute].reverse()], 0);
+          document.getElementById("bus-legend").innerHTML +=
+            `<div class="p-4 bg-white border border-l-8 rounded-xl shadow-sm" style="border-color:${warna}"><b>${j.po}</b><br><small class="uppercase">${j.kelas} - ${j.tujuan}</small></div>`;
+        });
+      }
+      function animate(m, p, i) {
+        if (!m || !map.hasLayer(m)) return;
+        if (i >= p.length) i = 0;
+        m.setLatLng(p[i]);
+        setTimeout(() => animate(m, p, i + 1), 3000);
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Daftar Penumpang TIBUS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      body {
+        font-family: "Poppins", sans-serif;
+        background: #1e3a8a;
+      }
+    </style>
+  </head>
+  <body class="h-screen flex items-center justify-center p-6">
+    <div
+      class="bg-white p-10 rounded-[3rem] shadow-2xl w-full max-w-[400px] text-center border-t-8 border-emerald-500"
+    >
+      <h2 class="text-2xl font-black text-blue-900 mb-6 uppercase">
+        Daftar Akun
+      </h2>
+      <div class="space-y-4 text-left">
+        <input
+          type="text"
+          id="regNama"
+          class="w-full bg-slate-50 border-2 p-4 rounded-2xl outline-none"
+          placeholder="Nama Lengkap"
+        />
+        <input
+          type="email"
+          id="regEmail"
+          class="w-full bg-slate-50 border-2 p-4 rounded-2xl outline-none"
+          placeholder="Email (user@mail.com)"
+        />
+        <input
+          type="password"
+          id="regPass"
+          class="w-full bg-slate-50 border-2 p-4 rounded-2xl outline-none"
+          placeholder="Buat Password"
+        />
+        <button
+          onclick="daftar()"
+          class="w-full bg-emerald-600 text-white py-4 rounded-2xl font-bold shadow-lg mt-4"
+        >
+          DAFTAR SEKARANG
+        </button>
+        <a
+          href="login.html"
+          class="block text-center mt-4 text-xs font-bold text-slate-400 underline"
+          >Sudah punya akun? Login</a
+        >
+      </div>
+    </div>
+
+    <script>
+      function daftar() {
+        const nama = document.getElementById("regNama").value;
+        const email = document.getElementById("regEmail").value;
+        const password = document.getElementById("regPass").value;
+
+        if (nama && email && password) {
+          let users = JSON.parse(localStorage.getItem("t_users")) || [];
+          users.push({ nama, email, password });
+          localStorage.setItem("t_users", JSON.stringify(users));
+          alert("Pendaftaran Berhasil! Silakan Login.");
+          window.location.href = "login.html";
+        } else {
+          alert("Lengkapi data!");
+        }
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Login TIBUS - Terminal Bondowoso</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap");
+      body {
+        font-family: "Poppins", sans-serif;
+        background: #1e3a8a;
+      }
+    </style>
+  </head>
+  <body class="h-screen flex items-center justify-center p-6">
+    <div
+      class="bg-white p-10 rounded-[3rem] shadow-2xl w-full max-w-[400px] text-center border-t-8 border-orange-500"
+    >
+      <div
+        class="bg-blue-50 w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6 text-[#1e3a8a] text-4xl"
+      >
+        <i class="fa-solid fa-bus"></i>
+      </div>
+      <h1 class="text-3xl font-black text-blue-900 mb-2 tracking-tighter">
+        TIBUS
+      </h1>
+      <p class="text-slate-400 text-sm mb-10 font-medium">
+        Silakan masuk untuk melanjutkan
+      </p>
+
+      <div class="space-y-5 text-left">
+        <div>
+          <label
+            class="text-[10px] font-bold text-slate-400 uppercase ml-2 tracking-widest"
+            >Email atau ID Personel</label
+          >
+          <input
+            type="text"
+            id="inputUser"
+            class="w-full bg-slate-50 border-2 border-slate-100 p-4 rounded-2xl outline-none focus:border-blue-500 transition font-semibold"
+            placeholder="Masukkan Email/ID"
+          />
+        </div>
+
+        <div id="passArea">
+          <label
+            class="text-[10px] font-bold text-slate-400 uppercase ml-2 tracking-widest"
+            >Password (Jika Ada)</label
+          >
+          <input
+            type="password"
+            id="inputPass"
+            class="w-full bg-slate-50 border-2 border-slate-100 p-4 rounded-2xl outline-none focus:border-blue-500 transition"
+            placeholder="••••••••"
+          />
+          <p class="text-[9px] text-slate-400 mt-2 ml-2 italic text-center">
+            *Sopir: Kosongkan password jika menggunakan ID Sopir
+          </p>
+        </div>
+
+        <button
+          onclick="prosesLogin()"
+          class="w-full bg-blue-900 text-white py-5 rounded-2xl font-black text-sm shadow-xl shadow-blue-900/20 hover:bg-blue-800 transition-all active:scale-95 mt-4"
+        >
+          MASUK KE SISTEM
+        </button>
+
+        <div class="mt-8 text-center pt-6 border-t border-slate-100">
+          <p class="text-xs text-slate-400 font-medium">
+            Belum punya akun penumpang?
+          </p>
+          <a
+            href="register.html"
+            class="text-xs font-extrabold text-orange-500 underline mt-1 inline-block"
+            >DAFTAR SEKARANG</a
+          >
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function prosesLogin() {
+        const input = document.getElementById("inputUser").value;
+        const pass = document.getElementById("inputPass").value;
+
+        // 1. LOGIN ADMIN (Rahasia: admin@tibus.com / polije123)
+        if (input === "admin@tibus.com" && pass === "polije123") {
+          window.location.href = "admin.html";
+          return;
+        }
+
+        // 2. LOGIN SOPIR (Hanya butuh ID, Password bebas/kosong)
+        // Sistem akan mengecek ke database "t_sp" yang ada di admin
+        const dbSopir = JSON.parse(localStorage.getItem("t_sp")) || [];
+        const isSopir = dbSopir.find((s) => s.sid === input);
+
+        if (isSopir) {
+          // Simpan ID sopir yang login agar di halaman sopir muncul namanya
+          localStorage.setItem("currentSopirId", input);
+          window.location.href = "sopir.html";
+          return;
+        }
+
+        // 3. LOGIN PENUMPANG (Email & Password dari Register)
+        const dbUser = JSON.parse(localStorage.getItem("t_users")) || [];
+        const isUser = dbUser.find(
+          (u) => u.email === input && u.password === pass,
+        );
+
+        if (isUser) {
+          localStorage.setItem("currentUserEmail", input);
+          window.location.href = "user.html";
+          return;
+        }
+
+        // JIKA TIDAK COCOK
+        alert("Akses ditolak! Periksa kembali Email/ID dan Password Anda.");
+      }
+    </script>
+  </body>
+</html>

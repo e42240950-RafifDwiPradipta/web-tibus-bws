@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TIBUS - Passenger</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap");
+      body {
+        font-family: "Poppins", sans-serif;
+        background: #f1f5f9;
+        overflow: hidden;
+      }
+      .frame {
+        max-width: 420px;
+        margin: 0 auto;
+        background: white;
+        height: 100vh;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 0 50px rgba(0, 0, 0, 0.1);
+      }
+      .page {
+        display: none;
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px;
+        padding-bottom: 100px;
+        animation: slideUp 0.3s ease;
+      }
+      .page.active {
+        display: block;
+      }
+      @keyframes slideUp {
+        from {
+          transform: translateY(10px);
+          opacity: 0;
+        }
+        to {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+
+      /* Seat Grid Fix */
+      .seat {
+        width: 100%;
+        aspect-ratio: 1/1;
+        border: 2px solid #e2e8f0;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        font-weight: bold;
+        cursor: pointer;
+        background: white;
+        transition: 0.2s;
+      }
+      .seat.selected {
+        background: #f97316;
+        color: white;
+        border-color: #f97316;
+      }
+      .seat.booked {
+        background: #e2e8f0;
+        color: #cbd5e1;
+        cursor: not-allowed;
+        border: none;
+      }
+
+      #map-user {
+        height: 250px;
+        width: 100%;
+        border-radius: 2rem;
+        margin-top: 15px;
+        border: 4px solid #fff;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        z-index: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame">
+      <header class="p-6 pb-2 flex justify-between items-center bg-white z-10">
+        <h1 class="text-2xl font-black text-blue-900 tracking-tighter">
+          TIBUS
+        </h1>
+        <div
+          id="user-badge"
+          class="w-10 h-10 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center font-black uppercase shadow-sm"
+        >
+          U
+        </div>
+      </header>
+
+      <div id="p-home" class="page active">
+        <div
+          class="bg-blue-900 p-6 rounded-[2.5rem] text-white shadow-xl mb-6 relative overflow-hidden"
+        >
+          <h3 class="text-xl font-black leading-tight relative z-10 uppercase">
+            Cari Tiket <br />
+            Bus Bondowoso
+          </h3>
+          <i
+            class="fa-solid fa-bus absolute -right-4 -bottom-4 text-7xl opacity-10"
+          ></i>
+        </div>
+        <div class="space-y-4" id="bus-list"></div>
+      </div>
+
+      <div id="p-seats" class="page">
+        <button
+          onclick="switchTab('p-home')"
+          class="mb-4 text-blue-900 font-bold flex items-center gap-2"
+        >
+          <i class="fa-solid fa-arrow-left"></i> Kembali
+        </button>
+        <h3 class="font-black text-lg mb-2 text-blue-900 uppercase">
+          Pilih Kursi
+        </h3>
+        <p
+          id="seat-bus-info"
+          class="text-[10px] font-bold text-slate-400 uppercase mb-4 tracking-widest"
+        ></p>
+
+        <div
+          class="bg-slate-50 p-6 rounded-[2.5rem] border-4 border-white shadow-inner mb-20"
+        >
+          <div
+            class="w-full py-2 bg-slate-200 rounded-xl mb-8 flex items-center justify-center text-[10px] font-bold text-slate-400 uppercase tracking-widest"
+          >
+            AREA SUPIR
+          </div>
+          <div id="seat-grid" class="grid grid-cols-5 gap-3"></div>
+        </div>
+
+        <div
+          class="fixed bottom-24 left-1/2 -translate-x-1/2 w-[90%] max-w-[380px] bg-white p-4 rounded-3xl shadow-2xl border flex justify-between items-center z-50"
+        >
+          <div>
+            <p class="text-[9px] font-bold text-slate-400 uppercase">
+              Kursi Dipilih
+            </p>
+            <h4 class="font-black text-blue-900">
+              Kursi: <span id="sel-seat-txt" class="text-orange-500">-</span>
+            </h4>
+          </div>
+          <button
+            onclick="switchTab('p-pay')"
+            class="bg-blue-900 text-white px-8 py-3 rounded-2xl font-black text-sm shadow-lg active:scale-95 transition"
+          >
+            BAYAR
+          </button>
+        </div>
+      </div>
+
+      <div id="p-pay" class="page">
+        <h2 class="text-xl font-black text-blue-900 mb-6 uppercase">
+          Pembayaran
+        </h2>
+        <div
+          class="bg-white p-8 rounded-[3rem] border-2 border-dashed border-slate-200 text-center space-y-6"
+        >
+          <div class="bg-slate-50 p-6 rounded-3xl inline-block border">
+            <img
+              src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=TIBUS-PAY"
+              class="mx-auto shadow-sm"
+            />
+          </div>
+          <h3
+            id="pay-amount"
+            class="text-3xl font-black text-blue-900 uppercase"
+          >
+            Rp 0
+          </h3>
+          <p
+            class="text-[10px] text-slate-400 font-bold uppercase italic tracking-widest"
+          >
+            Scan QRIS Untuk Bayar
+          </p>
+          <button
+            onclick="confirmPay()"
+            class="w-full bg-emerald-500 text-white py-5 rounded-3xl font-black shadow-xl uppercase tracking-widest active:scale-95 transition"
+          >
+            Konfirmasi Bayar
+          </button>
+        </div>
+      </div>
+
+      <div id="p-ticket" class="page">
+        <h2 class="text-2xl font-black text-blue-900 mb-6 uppercase">
+          E-Ticket Aktif
+        </h2>
+        <div id="ticket-list" class="space-y-6"></div>
+      </div>
+
+      <div id="p-track" class="page">
+        <h2 class="text-xl font-black text-blue-900 mb-4 uppercase">
+          Pantau Bus
+        </h2>
+        <div id="map-user"></div>
+        <div id="track-info" class="mt-6"></div>
+      </div>
+
+      <div id="p-profile" class="page text-center">
+        <div
+          class="w-24 h-24 bg-blue-50 rounded-[2.5rem] mx-auto flex items-center justify-center text-4xl text-blue-900 border-4 border-white shadow-xl mb-4"
+        >
+          <i class="fa-solid fa-user"></i>
+        </div>
+        <h3
+          id="u-name"
+          class="text-xl font-black text-slate-800 uppercase tracking-tight"
+        >
+          User
+        </h3>
+        <p id="u-email" class="text-sm text-slate-400 font-bold mb-10 italic">
+          email@mail.com
+        </p>
+        <button
+          onclick="window.location.href = 'login.html'"
+          class="w-full p-5 bg-red-50 text-red-500 rounded-3xl font-black text-sm uppercase tracking-widest shadow-sm"
+        >
+          Logout
+        </button>
+      </div>
+
+      <nav
+        class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[420px] h-20 bg-white border-t flex items-center justify-around z-[100] rounded-t-[2.5rem] shadow-2xl"
+      >
+        <button
+          onclick="switchTab('p-home')"
+          class="nav-item text-blue-900 flex flex-col items-center gap-1 transition-all"
+        >
+          <i class="fa-solid fa-house"></i
+          ><span class="text-[9px] font-bold uppercase">Home</span>
+        </button>
+        <button
+          onclick="switchTab('p-ticket')"
+          class="nav-item text-slate-300 flex flex-col items-center gap-1 transition-all"
+        >
+          <i class="fa-solid fa-qrcode"></i
+          ><span class="text-[9px] font-bold uppercase">Tiket</span>
+        </button>
+        <button
+          onclick="switchTab('p-track')"
+          class="nav-item text-slate-300 flex flex-col items-center gap-1 transition-all"
+        >
+          <i
+            class="fa-solid fa-location-crosshairs text-2xl -mt-4 bg-orange-500 text-white p-4 rounded-full border-4 border-white shadow-xl"
+          ></i>
+        </button>
+        <button
+          onclick="switchTab('p-profile')"
+          class="nav-item text-slate-300 flex flex-col items-center gap-1 transition-all"
+        >
+          <i class="fa-solid fa-user-gear"></i
+          ><span class="text-[9px] font-bold uppercase">Profil</span>
+        </button>
+      </nav>
+    </div>
+
+    <script>
+      let selectedBus = null;
+      let selectedSeat = null;
+      let userMap = null;
+
+      function switchTab(id) {
+        document
+          .querySelectorAll(".page")
+          .forEach((p) => p.classList.remove("active"));
+        document.getElementById(id).classList.add("active");
+
+        // Perbarui UI Nav
+        document
+          .querySelectorAll(".nav-item")
+          .forEach((btn) =>
+            btn.classList.replace("text-blue-900", "text-slate-300"),
+          );
+        const btnIdx = {
+          "p-home": 0,
+          "p-ticket": 1,
+          "p-track": 2,
+          "p-profile": 3,
+        }[id];
+        if (btnIdx !== undefined)
+          document
+            .querySelectorAll(".nav-item")
+            [btnIdx].classList.replace("text-slate-300", "text-blue-900");
+
+        if (id === "p-home") renderBuses();
+        if (id === "p-ticket") renderTickets();
+        if (id === "p-track") initUserMap();
+      }
+
+      function renderBuses() {
+        const jadwal = JSON.parse(localStorage.getItem("t_jd")) || [];
+        const container = document.getElementById("bus-list");
+        if (jadwal.length === 0) {
+          container.innerHTML = `<div class="text-center py-10 opacity-20 font-bold">Belum ada bus tersedia</div>`;
+          return;
+        }
+        container.innerHTML = jadwal
+          .map(
+            (j) => `
+                <div class="bg-white p-6 rounded-[2.5rem] shadow-lg border border-slate-100 flex flex-col gap-4">
+                    <div class="flex justify-between">
+                        <span class="text-[10px] font-black text-orange-500 uppercase">${j.po}</span>
+                        <span class="text-[9px] bg-blue-100 text-blue-700 px-3 py-1 rounded-full font-black uppercase tracking-tighter">${j.kelas}</span>
+                    </div>
+                    <div class="flex justify-between items-end">
+                        <div><h4 class="text-4xl font-black text-slate-800">${j.jam}</h4><p class="text-[10px] text-slate-400 font-bold uppercase mt-1">Ke ${j.tujuan}</p></div>
+                        <div class="text-right">
+                            <p class="text-lg font-black text-blue-900 mb-2">Rp ${Number(j.harga).toLocaleString()}</p>
+                            <button onclick="startBooking('${j.id}')" class="bg-blue-900 text-white px-6 py-3 rounded-2xl font-black text-[10px] uppercase shadow-lg active:scale-95 transition">Pesan</button>
+                        </div>
+                    </div>
+                </div>`,
+          )
+          .join("");
+      }
+
+      function startBooking(id) {
+        selectedBus = JSON.parse(localStorage.getItem("t_jd")).find(
+          (x) => x.id == id,
+        );
+        selectedSeat = null;
+        document.getElementById("sel-seat-txt").innerText = "-";
+        document.getElementById("seat-bus-info").innerText =
+          `${selectedBus.po} | ${selectedBus.kelas} | ${selectedBus.jam}`;
+
+        switchTab("p-seats");
+
+        // Logika generate grid kursi
+        const allTickets =
+          JSON.parse(localStorage.getItem("global_tickets")) || [];
+        const occupiedSeats = allTickets
+          .filter((t) => t.jadwalId == id)
+          .map((t) => t.kursi);
+
+        let grid = "";
+        for (let i = 1; i <= 10; i++) {
+          ["A", "B", "_", "C", "D"].forEach((col) => {
+            if (col === "_")
+              grid += "<div></div>"; // Gang bus
+            else {
+              let sName = i + col;
+              let isBooked = occupiedSeats.includes(sName);
+              grid += `<div class="seat ${isBooked ? "booked" : ""}" onclick="selSeat(this, '${sName}')">${sName}</div>`;
+            }
+          });
+        }
+        document.getElementById("seat-grid").innerHTML = grid;
+        document.getElementById("pay-amount").innerText =
+          "Rp " + Number(selectedBus.harga).toLocaleString();
+      }
+
+      function selSeat(el, s) {
+        if (el.classList.contains("booked")) return;
+        document
+          .querySelectorAll(".seat")
+          .forEach((x) => x.classList.remove("selected"));
+        el.classList.add("selected");
+        selectedSeat = s;
+        document.getElementById("sel-seat-txt").innerText = s;
+      }
+
+      function confirmPay() {
+        if (!selectedSeat) {
+          alert("Pilih kursi dulu!");
+          return;
+        }
+        const globalTickets =
+          JSON.parse(localStorage.getItem("global_tickets")) || [];
+        const userEmail = localStorage.getItem("currentUserEmail");
+
+        const newTkt = {
+          id: "TKT-" + Date.now().toString().slice(-6),
+          jadwalId: selectedBus.id,
+          userEmail: userEmail,
+          po: selectedBus.po,
+          jam: selectedBus.jam,
+          tujuan: selectedBus.tujuan,
+          kelas: selectedBus.kelas,
+          kursi: selectedSeat,
+          status: "aktif",
+        };
+
+        globalTickets.push(newTkt);
+        localStorage.setItem("global_tickets", JSON.stringify(globalTickets));
+        alert(
+          "✓ Pembayaran Berhasil!\nKursi " + selectedSeat + " telah dipesan.",
+        );
+        switchTab("p-ticket");
+      }
+
+      function renderTickets() {
+        const userEmail = localStorage.getItem("currentUserEmail");
+        const allTkts =
+          JSON.parse(localStorage.getItem("global_tickets")) || [];
+        const myTkts = allTkts.filter(
+          (t) => t.userEmail === userEmail && t.status === "aktif",
+        );
+
+        document.getElementById("ticket-list").innerHTML = myTkts.length
+          ? myTkts
+              .map(
+                (t) => `
+                <div class="bg-white p-8 rounded-[3rem] shadow-2xl border-t-8 border-orange-500 text-center space-y-4">
+                    <h4 class="font-black text-blue-900 text-xl uppercase">${t.po}</h4>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">${t.jam} | ${t.kelas} | Kursi ${t.kursi}</p>
+                    <div class="p-6 bg-slate-50 rounded-3xl inline-block border-2 border-dashed border-slate-200">
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${t.id}" class="mx-auto">
+                        <p class="font-black text-[12px] text-blue-900 mt-4 tracking-[5px] uppercase">${t.id}</p>
+                    </div>
+                </div>`,
+              )
+              .join("")
+          : `<div class="text-center py-20 opacity-20 font-bold italic">Belum ada tiket aktif</div>`;
+      }
+
+      function initUserMap() {
+        if (!userMap) {
+          userMap = L.map("map-user").setView([-7.9135, 113.8217], 11);
+          L.tileLayer(
+            "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+          ).addTo(userMap);
+        }
+        setTimeout(() => userMap.invalidateSize(), 300);
+        L.marker([-7.9135, 113.8217])
+          .addTo(userMap)
+          .bindPopup("Posisi Bus Anda")
+          .openPopup();
+
+        const active = (
+          JSON.parse(localStorage.getItem("global_tickets")) || []
+        ).find(
+          (t) =>
+            t.userEmail === localStorage.getItem("currentUserEmail") &&
+            t.status === "aktif",
+        );
+        document.getElementById("track-info").innerHTML = active
+          ? `
+                <div class="bg-white p-6 rounded-[2rem] border shadow-md flex items-center gap-4">
+                    <div class="bg-blue-100 p-4 rounded-2xl text-blue-600"><i class="fa-solid fa-bus text-xl"></i></div>
+                    <div><h4 class="font-black text-slate-800 uppercase">${active.po}</h4><p class="text-[10px] font-bold text-slate-400 uppercase">Estimasi Tiba: 10 Menit</p></div>
+                </div>`
+          : "<p class='text-center py-10 opacity-30 font-bold italic text-sm'>Beli tiket dulu untuk memantau bus</p>";
+      }
+
+      window.onload = function () {
+        const users = JSON.parse(localStorage.getItem("t_users")) || [];
+        const email = localStorage.getItem("currentUserEmail");
+        const me = users.find((u) => u.email === email);
+        if (me) {
+          document.getElementById("u-name").innerText = me.nama;
+          document.getElementById("user-badge").innerText = me.nama[0];
+        }
+        renderBuses();
+      };
+    </script>
+  </body>
+</html>
